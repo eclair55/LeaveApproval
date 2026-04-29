@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LeaveApprovalService.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260429004002_InitialCreate")]
+    [Migration("20260429015529_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -37,9 +37,18 @@ namespace LeaveApprovalService.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<decimal>("EmergencyBalance")
+                        .HasColumnType("numeric");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<decimal>("SickBalance")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("VacationBalance")
+                        .HasColumnType("numeric");
 
                     b.HasKey("Id");
 
@@ -54,6 +63,12 @@ namespace LeaveApprovalService.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("ApprovalTimestamp")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("ApproverId")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("DateFrom")
                         .HasColumnType("timestamp with time zone");
 
@@ -63,9 +78,19 @@ namespace LeaveApprovalService.Migrations
                     b.Property<int>("EmployeeId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("LeaveType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Reason")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("RejectionRemarks")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("RejectionTimestamp")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -73,7 +98,20 @@ namespace LeaveApprovalService.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EmployeeId");
+
                     b.ToTable("LeaveRequests");
+                });
+
+            modelBuilder.Entity("LeaveApprovalService.Models.LeaveRequest", b =>
+                {
+                    b.HasOne("LeaveApprovalService.Models.Employee", "Employee")
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Employee");
                 });
 #pragma warning restore 612, 618
         }
