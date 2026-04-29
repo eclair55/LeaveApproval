@@ -1,5 +1,15 @@
 import api from "../services/api";
 import { useEffect, useState } from "react";
+import { PageCard } from "../components/PageCard";
+import {
+  ClipboardList,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Calendar,
+  RefreshCw
+} from "lucide-react";
+import { LoadingSpinner } from "../components/Feedback";
 
 export default function Dashboard() {
   const [stats, setStats] = useState({
@@ -9,8 +19,10 @@ export default function Dashboard() {
     rejected: 0,
     onLeaveToday: 0
   });
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchStats = () => {
+    setLoading(true);
     api.get("/leaverequests")
       .then(res => {
         const data = res.data as any[];
@@ -33,35 +45,52 @@ export default function Dashboard() {
           }).length
         };
         setStats(statsUpdate);
-      });
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchStats();
   }, []);
 
-  return (
-    <div className="container">
-      <h1 style={{ marginBottom: "2rem" }}>Dashboard</h1>
+  const statCards = [
+    { label: "TOTAL REQUESTS", value: stats.total, icon: <ClipboardList />, color: "var(--text-muted)" },
+    { label: "PENDING REQUESTS", value: stats.pending, icon: <Clock />, color: "var(--warning)" },
+    { label: "APPROVED (THIS MONTH)", value: stats.approvedThisMonth, icon: <CheckCircle2 />, color: "var(--success)" },
+    { label: "REJECTED", value: stats.rejected, icon: <XCircle />, color: "var(--danger)" },
+    { label: "ON LEAVE TODAY", value: stats.onLeaveToday, icon: <Calendar />, color: "var(--primary)" },
+  ];
 
-      <div className="dashboard-grid">
-        <div className="card">
-          <div className="card-title">TOTAL REQUESTS</div>
-          <div className="card-value">{stats.total}</div>
+  return (
+    <PageCard
+      title="Dashboard"
+      subtitle="Overview of leave management statistics"
+      actions={
+        <button className="btn btn-outline" onClick={fetchStats} disabled={loading}>
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          Refresh
+        </button>
+      }
+    >
+      {loading ? (
+        <LoadingSpinner />
+      ) : (
+        <div className="stats-grid">
+          {statCards.map((stat, i) => (
+            <div key={i} className="card stat-card">
+              <div className="stat-header">
+                <span className="stat-label">{stat.label}</span>
+                <div className="stat-icon" style={{ color: stat.color }}>
+                  {stat.icon}
+                </div>
+              </div>
+              <div className="stat-value" style={{ color: stat.color }}>
+                {stat.value}
+              </div>
+            </div>
+          ))}
         </div>
-        <div className="card">
-          <div className="card-title">PENDING REQUESTS</div>
-          <div className="card-value" style={{ color: "var(--warning)" }}>{stats.pending}</div>
-        </div>
-        <div className="card">
-          <div className="card-title">APPROVED (THIS MONTH)</div>
-          <div className="card-value" style={{ color: "var(--success)" }}>{stats.approvedThisMonth}</div>
-        </div>
-        <div className="card">
-          <div className="card-title">REJECTED</div>
-          <div className="card-value" style={{ color: "var(--danger)" }}>{stats.rejected}</div>
-        </div>
-        <div className="card">
-          <div className="card-title">ON LEAVE TODAY</div>
-          <div className="card-value" style={{ color: "var(--primary)" }}>{stats.onLeaveToday}</div>
-        </div>
-      </div>
-    </div>
+      )}
+    </PageCard>
   );
 }

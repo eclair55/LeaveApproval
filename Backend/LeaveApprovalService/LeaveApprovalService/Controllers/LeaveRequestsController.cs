@@ -113,6 +113,17 @@ public class LeaveRequestsController : ControllerBase
         return Ok(request);
     }
 
+    [HttpDelete("{id}")]
+    public IActionResult Delete(int id)
+    {
+        var request = _db.LeaveRequests.Find(id);
+        if (request == null) return NotFound();
+
+        _db.LeaveRequests.Remove(request);
+        _db.SaveChanges();
+        return NoContent();
+    }
+
     public class RejectionDto
     {
         public string? Remarks { get; set; }

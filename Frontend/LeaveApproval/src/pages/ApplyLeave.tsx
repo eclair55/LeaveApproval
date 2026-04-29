@@ -1,5 +1,14 @@
 import api from "../services/api";
 import { useEffect, useState } from "react";
+import { PageCard } from "../components/PageCard";
+import {
+  User,
+  Calendar,
+  FileText,
+  Send,
+  Info
+} from "lucide-react";
+import { useToast } from "../components/Toast";
 
 interface Employee {
   id: number;
@@ -21,6 +30,7 @@ export default function ApplyLeave() {
     reason: ""
   });
   const [loading, setLoading] = useState(false);
+  const { showToast } = useToast();
 
   useEffect(() => {
     loadEmployees();
@@ -39,21 +49,21 @@ export default function ApplyLeave() {
 
   const submit = async () => {
     if (!form.employeeId || !form.dateFrom || !form.dateTo || !form.reason) {
-      alert("Please fill in all fields.");
+      showToast("Please fill in all fields.", "warning");
       return;
     }
 
     const start = new Date(form.dateFrom);
     const end = new Date(form.dateTo);
     if (end < start) {
-      alert("Date To cannot be earlier than Date From.");
+      showToast("Date To cannot be earlier than Date From.", "error");
       return;
     }
 
     setLoading(true);
     try {
       await api.post("/leaverequests", form);
-      alert("Leave request submitted successfully!");
+      showToast("Leave request submitted successfully!", "success");
       // Reset form
       setForm({
         employeeId: "",
@@ -65,106 +75,133 @@ export default function ApplyLeave() {
       setSelectedEmployee(null);
       loadEmployees(); // Refresh balances
     } catch (err: any) {
-      alert(err.response?.data || "Error submitting leave request. Check for overlapping dates.");
+      showToast(err.response?.data || "Error submitting leave request.", "error");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="container">
-      <div className="card" style={{ maxWidth: '600px', margin: '0 auto' }}>
-        <h2>Apply for Leave</h2>
+    <PageCard
+      title="Apply for Leave"
+      subtitle="Submit a new leave application for approval"
+    >
+      <div className="card" style={{ maxWidth: '800px', margin: '0 auto' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: selectedEmployee ? '1.5fr 1fr' : '1fr', gap: '2rem' }}>
 
-        <div style={{ marginBottom: '1.5rem' }}>
-          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Employee</label>
-          <select
-            className="filter-input"
-            style={{ width: '100%' }}
-            value={form.employeeId}
-            onChange={e => handleEmployeeChange(e.target.value)}
-          >
-            <option value="">Select Employee</option>
-            {employees.map(emp => (
-              <option key={emp.id} value={emp.id}>{emp.name} ({emp.department})</option>
-            ))}
-          </select>
-        </div>
-
-        {selectedEmployee && (
-          <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '1.5rem' }}>
-            <div className="card" style={{ padding: '0.75rem', textAlign: 'center' }}>
-              <div className="card-title" style={{ fontSize: '0.7rem' }}>VACATION</div>
-              <div style={{ fontWeight: 700 }}>{selectedEmployee.vacationBalance}</div>
+          {/* Form Side */}
+          <div>
+            <div className="form-group">
+              <label><User size={14} style={{ marginRight: '4px' }} /> Employee</label>
+              <select
+                className="input"
+                value={form.employeeId}
+                onChange={e => handleEmployeeChange(e.target.value)}
+              >
+                <option value="">Select Employee</option>
+                {employees.map(emp => (
+                  <option key={emp.id} value={emp.id}>{emp.name} ({emp.department})</option>
+                ))}
+              </select>
             </div>
-            <div className="card" style={{ padding: '0.75rem', textAlign: 'center' }}>
-              <div className="card-title" style={{ fontSize: '0.7rem' }}>SICK</div>
-              <div style={{ fontWeight: 700 }}>{selectedEmployee.sickBalance}</div>
+
+            <div className="form-group">
+              <label><FileText size={14} style={{ marginRight: '4px' }} /> Leave Type</label>
+              <select
+                className="input"
+                value={form.leaveType}
+                onChange={e => setForm({ ...form, leaveType: e.target.value })}
+              >
+                <option value="Vacation">Vacation Leave</option>
+                <option value="Sick">Sick Leave</option>
+                <option value="Emergency">Emergency Leave</option>
+              </select>
             </div>
-            <div className="card" style={{ padding: '0.75rem', textAlign: 'center' }}>
-              <div className="card-title" style={{ fontSize: '0.7rem' }}>EMERGENCY</div>
-              <div style={{ fontWeight: 700 }}>{selectedEmployee.emergencyBalance}</div>
+
+            <div className="flex gap-4">
+              <div className="form-group" style={{ flex: 1 }}>
+                <label><Calendar size={14} style={{ marginRight: '4px' }} /> Date From</label>
+                <input
+                  type="date"
+                  className="input"
+                  value={form.dateFrom}
+                  onChange={e => setForm({ ...form, dateFrom: e.target.value })}
+                />
+              </div>
+              <div className="form-group" style={{ flex: 1 }}>
+                <label><Calendar size={14} style={{ marginRight: '4px' }} /> Date To</label>
+                <input
+                  type="date"
+                  className="input"
+                  value={form.dateTo}
+                  onChange={e => setForm({ ...form, dateTo: e.target.value })}
+                />
+              </div>
             </div>
+
+            <div className="form-group">
+              <label><FileText size={14} style={{ marginRight: '4px' }} /> Reason</label>
+              <textarea
+                className="input"
+                style={{ minHeight: '120px' }}
+                placeholder="State your reason for leave..."
+                value={form.reason}
+                onChange={e => setForm({ ...form, reason: e.target.value })}
+              />
+            </div>
+
+            <button
+              className="btn btn-primary"
+              style={{ width: '100%', padding: '0.75rem' }}
+              onClick={submit}
+              disabled={loading}
+            >
+              {loading ? (
+                <div className="flex items-center gap-2">
+                  <div className="spinner" style={{ width: '16px', height: '16px', borderTopColor: 'white' }}></div>
+                  Submitting...
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Send size={18} />
+                  Submit Application
+                </div>
+              )}
+            </button>
           </div>
-        )}
 
-        <div style={{ marginBottom: '1.5rem' }}>
-          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Leave Type</label>
-          <select
-            className="filter-input"
-            style={{ width: '100%' }}
-            value={form.leaveType}
-            onChange={e => setForm({ ...form, leaveType: e.target.value })}
-          >
-            <option value="Vacation">Vacation Leave</option>
-            <option value="Sick">Sick Leave</option>
-            <option value="Emergency">Emergency Leave</option>
-          </select>
+          {/* Balance Side */}
+          {selectedEmployee && (
+            <div className="animate-in fade-in" style={{ background: 'var(--bg-main)', padding: '1.5rem', borderRadius: 'var(--radius-lg)', height: 'fit-content' }}>
+              <h3 style={{ fontSize: '1rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Info size={18} color="var(--primary)" />
+                Current Balances
+              </h3>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div className="card" style={{ padding: '1rem', borderLeft: '4px solid var(--success)' }}>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>VACATION</div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{selectedEmployee.vacationBalance} <span style={{ fontSize: '0.875rem', fontWeight: 400 }}>days</span></div>
+                </div>
+
+                <div className="card" style={{ padding: '1rem', borderLeft: '4px solid var(--warning)' }}>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>SICK</div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{selectedEmployee.sickBalance} <span style={{ fontSize: '0.875rem', fontWeight: 400 }}>days</span></div>
+                </div>
+
+                <div className="card" style={{ padding: '1rem', borderLeft: '4px solid var(--danger)' }}>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>EMERGENCY</div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{selectedEmployee.emergencyBalance} <span style={{ fontSize: '0.875rem', fontWeight: 400 }}>days</span></div>
+                </div>
+              </div>
+
+              <div style={{ marginTop: '1.5rem', fontSize: '0.8125rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                * Balances are automatically deducted upon approval.
+              </div>
+            </div>
+          )}
         </div>
-
-        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
-          <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Date From</label>
-            <input
-              type="date"
-              className="filter-input"
-              style={{ width: '100%' }}
-              value={form.dateFrom}
-              onChange={e => setForm({ ...form, dateFrom: e.target.value })}
-            />
-          </div>
-          <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Date To</label>
-            <input
-              type="date"
-              className="filter-input"
-              style={{ width: '100%' }}
-              value={form.dateTo}
-              onChange={e => setForm({ ...form, dateTo: e.target.value })}
-            />
-          </div>
-        </div>
-
-        <div style={{ marginBottom: '1.5rem' }}>
-          <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Reason</label>
-          <textarea
-            className="filter-input"
-            style={{ width: '100%', minHeight: '100px' }}
-            placeholder="State your reason..."
-            value={form.reason}
-            onChange={e => setForm({ ...form, reason: e.target.value })}
-          />
-        </div>
-
-        <button
-          className="btn btn-primary"
-          style={{ width: '100%', justifyContent: 'center', padding: '0.75rem' }}
-          onClick={submit}
-          disabled={loading}
-        >
-          {loading ? "Submitting..." : "Submit Leave Application"}
-        </button>
       </div>
-    </div>
+    </PageCard>
   );
 }
